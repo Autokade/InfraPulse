@@ -1,0 +1,16 @@
+# Usage: source scripts/env.sh   (from anywhere inside the repo)
+# Sets up a work session: venv, Azure subscription, Ansible config, admin IP.
+REPO_ROOT=$(git rev-parse --show-toplevel)
+
+source ~/.venvs/infrapulse/bin/activate
+
+export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+export TF_VAR_admin_cidrs="[\"$(curl -s https://api.ipify.org)/32\"]"
+
+# /mnt/d is world-writable, so Ansible would ignore an ansible.cfg found in the
+# current directory; pointing at it explicitly works
+export ANSIBLE_CONFIG="$REPO_ROOT/ansible/ansible.cfg"
+
+echo "subscription: $ARM_SUBSCRIPTION_ID"
+echo "admin_cidrs:  $TF_VAR_admin_cidrs"
+echo "ansible cfg:  $ANSIBLE_CONFIG"

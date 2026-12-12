@@ -29,3 +29,4 @@ jenkins/jenkins_home/
 .vscode/
 .DS_Store
 Thumbs.db
+ansible/inventory/*.json
