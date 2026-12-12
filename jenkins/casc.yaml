@@ -1,0 +1,42 @@
+jenkins:
+  systemMessage: "InfraPulse Jenkins - configured as code (jenkins/casc.yaml)"
+  # Builds run on the controller for this local setup (see README trade-offs)
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${jenkins_admin_password}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "http://localhost:8081/"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: "arm-client-id"
+              description: "Azure service principal app ID"
+              secret: "${arm_client_id}"
+          - string:
+              scope: GLOBAL
+              id: "arm-client-secret"
+              description: "Azure service principal secret"
+              secret: "${arm_client_secret}"
+          - string:
+              scope: GLOBAL
+              id: "arm-tenant-id"
+              description: "Azure tenant ID"
+              secret: "${arm_tenant_id}"
+          - string:
+              scope: GLOBAL
+              id: "arm-subscription-id"
+              description: "Azure subscription ID"
+              secret: "${arm_subscription_id}"

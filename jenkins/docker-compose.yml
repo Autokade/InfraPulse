@@ -1,0 +1,38 @@
+services:
+  jenkins:
+    build:
+      context: .
+      args:
+        TERRAFORM_VERSION: ${TERRAFORM_VERSION}
+    image: infrapulse-jenkins:local
+    container_name: infrapulse-jenkins
+    ports:
+      - "127.0.0.1:8081:8080"   # localhost only; 8081 avoids clashing with NanoPaaS's Jenkins
+    environment:
+      CASC_JENKINS_CONFIG: /var/jenkins_conf/casc.yaml
+    volumes:
+      - jenkins_home:/var/jenkins_home           # named volume: fast, Linux permissions, survives rebuilds
+      - ./casc.yaml:/var/jenkins_conf/casc.yaml:ro
+    secrets:                                     # mounted as files in /run/secrets/; JCasC reads them by name
+      - jenkins_admin_password
+      - arm_client_id
+      - arm_client_secret
+      - arm_tenant_id
+      - arm_subscription_id
+    mem_limit: 2g
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:
+
+secrets:
+  jenkins_admin_password:
+    file: ${HOME}/.infrapulse/secrets/jenkins_admin_password
+  arm_client_id:
+    file: ${HOME}/.infrapulse/secrets/arm_client_id
+  arm_client_secret:
+    file: ${HOME}/.infrapulse/secrets/arm_client_secret
+  arm_tenant_id:
+    file: ${HOME}/.infrapulse/secrets/arm_tenant_id
+  arm_subscription_id:
+    file: ${HOME}/.infrapulse/secrets/arm_subscription_id
