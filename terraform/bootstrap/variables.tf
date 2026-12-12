@@ -9,3 +9,8 @@ variable "location" {
   type        = string
   default     = "indiasouthcentral"
 }
+
+variable "jenkins_sp_object_id" {
+  description = "Object ID of the Jenkins service principal (az ad sp list --display-name sp-infrapulse-jenkins --query '[0].id' -o tsv)."
+  type        = string
+}
