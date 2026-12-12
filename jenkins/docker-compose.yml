@@ -13,6 +13,7 @@ services:
     volumes:
       - jenkins_home:/var/jenkins_home           # named volume: fast, Linux permissions, survives rebuilds
       - ./casc.yaml:/var/jenkins_conf/casc.yaml:ro
+      - ${HOME}/.ssh/infrapulse_ed25519.pub:/var/jenkins_conf/infrapulse_ed25519.pub:ro   # public key only, for the VM module
     secrets:                                     # mounted as files in /run/secrets/; JCasC reads them by name
       - jenkins_admin_password
       - arm_client_id

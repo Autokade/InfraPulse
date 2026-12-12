@@ -23,6 +23,8 @@ pipeline {
     TF_IN_AUTOMATION = 'true'            // shorter Terraform output, no "run terraform apply" hints
     TF_INPUT         = '0'               // never prompt; fail instead
     TF_DIR           = 'terraform/envs/dev'
+    // Public key mounted read-only into the container (jenkins/docker-compose.yml)
+    TF_VAR_ssh_public_key_path = '/var/jenkins_conf/infrapulse_ed25519.pub'
     // Secret text credentials from JCasC; Jenkins masks them in logs.
     // The azurerm provider and backend read these ARM_* names automatically.
     ARM_CLIENT_ID       = credentials('arm-client-id')
