@@ -64,3 +64,19 @@ jobs:
           }
         }
       }
+  - script: >
+      pipelineJob('infrapulse-cleanup-dev') {
+        description('Nightly safety net: destroys dev VMs around 23:00 IST. Auto-applies only plans with no creates/replaces. Source: pipelines/cleanup-dev.Jenkinsfile')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/Autokade/InfraPulse.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('pipelines/cleanup-dev.Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }
