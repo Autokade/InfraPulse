@@ -76,9 +76,9 @@ pipeline {
       steps {
         script {
           // Jenkins runs on your machine, so its public IP is your public IP
-          env.ADMIN_IP = sh(script: 'curl -fsS https://api.ipify.org', returnStdout: true).trim()
+          env.ADMIN_CIDRS = sh(script: 'bash scripts/detect-admin-cidrs.sh', returnStdout: true).trim()
         }
-        echo "Admin IP for the SSH rule: ${env.ADMIN_IP}"
+        echo "Admin CIDRs for the SSH rule: ${env.ADMIN_CIDRS}"
       }
     }
 
@@ -90,7 +90,7 @@ pipeline {
             def rc = sh(returnStatus: true, script: """
               terraform plan -detailed-exitcode -out=tfplan \
                 -var vms_enabled=${params.VMS_ENABLED} \
-                -var 'admin_cidrs=["${env.ADMIN_IP}/32"]'
+                -var 'admin_cidrs=${env.ADMIN_CIDRS}'
             """)
             if (rc == 1) {
               error('terraform plan failed')

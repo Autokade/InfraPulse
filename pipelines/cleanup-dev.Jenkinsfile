@@ -40,7 +40,7 @@ pipeline {
     stage('Detect admin IP') {
       steps {
         script {
-          env.ADMIN_IP = sh(script: 'curl -fsS https://api.ipify.org', returnStdout: true).trim()
+          env.ADMIN_CIDRS = sh(script: 'bash scripts/detect-admin-cidrs.sh', returnStdout: true).trim()
         }
       }
     }
@@ -52,7 +52,7 @@ pipeline {
             def rc = sh(returnStatus: true, script: """
               terraform plan -detailed-exitcode -out=tfplan \
                 -var vms_enabled=false \
-                -var 'admin_cidrs=["${env.ADMIN_IP}/32"]'
+                -var 'admin_cidrs=${env.ADMIN_CIDRS}'
             """)
             if (rc == 1) {
               error('terraform plan failed')

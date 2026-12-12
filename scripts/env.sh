@@ -5,7 +5,7 @@ REPO_ROOT=$(git rev-parse --show-toplevel)
 source ~/.venvs/infrapulse/bin/activate
 
 export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
-export TF_VAR_admin_cidrs="[\"$(curl -s https://api.ipify.org)/32\"]"
+export TF_VAR_admin_cidrs=$(bash "$REPO_ROOT/scripts/detect-admin-cidrs.sh")
 
 # /mnt/d is world-writable, so Ansible would ignore an ansible.cfg found in the
 # current directory; pointing at it explicitly works

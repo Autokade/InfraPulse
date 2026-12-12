@@ -1,0 +1,8 @@
+---
+# Users allowed to run docker without sudo
+docker_users:
+  - azureuser
+
+# Container log rotation (json-file driver): at most max_file x max_size per container
+docker_log_max_size: "10m"
+docker_log_max_file: 3

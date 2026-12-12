@@ -1,0 +1,19 @@
+---
+- name: Base configuration for all VMs
+  hosts: all
+  become: true          # run tasks with sudo
+  roles:
+    - docker
+
+- name: Verify Docker works for the normal user
+  hosts: all
+  become: false         # deliberately WITHOUT sudo: proves the docker group membership works
+  tasks:
+    - name: Run a throwaway container
+      ansible.builtin.command: docker run --rm hello-world
+      register: hello
+      changed_when: false
+
+    - name: Show the result
+      ansible.builtin.debug:
+        msg: "{{ hello.stdout_lines[1] }}"
