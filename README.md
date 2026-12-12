@@ -10,19 +10,34 @@ short-lived environments.
 
 ```mermaid
 flowchart LR
-  dev[Developer<br/>WSL2] -->|git push| gh[GitHub<br/>Autokade/InfraPulse]
-  subgraph local[Laptop - Docker]
-    jenkins[Jenkins<br/>JCasC + Job DSL<br/>Terraform, tflint, Checkov]
+  dev["Developer (WSL2)"] -->|git push| gh["GitHub: Autokade/InfraPulse"]
+  subgraph local["Laptop - Docker"]
+    jenkins["Jenkins<br/>JCasC + Job DSL<br/>Terraform, tflint, Checkov"]
   end
   gh -->|Jenkinsfile + code| jenkins
-  jenkins -->|service principal<br/>ARM_* credentials| azure
-  subgraph azure[Azure - indiasouthcentral]
-    state[(Storage account<br/>Terraform state<br/>Entra-only, versioned)]
-    subgraph rg[rg-infrapulse-dev]
-      nsg[NSG: SSH from admin IP only]
-fmt -check -> init/validate -> tflint (hard gate) -> Checkov (hard gate)
-  -> detect admin IP -> plan (saved, archived as plan.txt)
-  -> [ACTION=apply and plan has changes] manual approval -> apply the saved plan
+  subgraph azure["Azure - indiasouthcentral"]
+    state[("Storage account<br/>Terraform state<br/>Entra-only, versioned")]
+    subgraph rg["rg-infrapulse-dev"]
+      nsg["NSG: SSH from admin IP only"]
+      app["VM app<br/>B2ats_v2, 1 GB + 2 GB swap"]
+      mon["VM monitoring<br/>B2ats_v2, 1 GB + 2 GB swap"]
+    end
+  end
+  jenkins -->|"service principal: plan / apply"| rg
+  jenkins -->|"state lock + read/write"| state
+```
+
+## Pipelines
+
+### `infrapulse-terraform-dev` (manual)
+
+```mermaid
+flowchart LR
+  fmt[fmt -check] --> init[init + validate] --> lint["tflint (hard gate)"] --> scan["Checkov (hard gate)"]
+  scan --> ip[detect admin IP] --> plan["plan (saved, archived as plan.txt)"]
+  plan -->|"ACTION=apply and changes"| approve{{manual approval}} --> apply[apply saved plan]
+  plan -->|"ACTION=plan or no changes"| done([done])
+```
 
 | Parameter | Meaning |
 |---|---|
@@ -119,7 +134,7 @@ docker compose up -d --build
 Running cost stays near **$0** ([ADR 0001](docs/adr/0001-region-and-vm-sizing.md)):
 
 - **Free tier:** 750 h/month of `B2ats_v2` shared by both VMs; 2x P6 64 GB disks.
-- **Short-lived environments:** VMs only exist while working (`VMS_ENABLED`), the network is free and stays.
+- **Short-lived environments:** VMs only exist while working (`VMS_ENABLED`); the network is free and stays.
 - **Nightly cleanup job** as a safety net (DevTestLab auto-shutdown isn't available in this region, [ADR 0002](docs/adr/0002-no-devtestlab-auto-shutdown.md)).
 - **No card on the subscription:** if credit ran out, Azure disables the subscription instead of billing.
 
