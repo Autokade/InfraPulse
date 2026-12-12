@@ -40,3 +40,27 @@ credentials:
               id: "arm-subscription-id"
               description: "Azure subscription ID"
               secret: "${arm_subscription_id}"
+
+# Job DSL scripts here are written by us and reviewed in git, so skip the
+# script-approval sandbox for them
+security:
+  globalJobDslSecurityConfiguration:
+    useScriptSecurity: false
+
+jobs:
+  - script: >
+      pipelineJob('infrapulse-terraform-dev') {
+        description('Terraform for dev: format, validate, tflint, Checkov, plan, approval, apply. Source: pipelines/terraform-dev.Jenkinsfile')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/Autokade/InfraPulse.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('pipelines/terraform-dev.Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }
