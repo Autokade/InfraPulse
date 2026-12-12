@@ -1,0 +1,15 @@
+#cloud-config
+# Rendered by Terraform templatefile(); runs once on first boot.
+swap:
+  filename: /swapfile
+  size: ${swap_size_mb * 1024 * 1024}
+  maxsize: ${swap_size_mb * 1024 * 1024}
+
+write_files:
+  - path: /etc/sysctl.d/60-swappiness.conf
+    content: |
+      # Prefer RAM; only swap under real memory pressure
+      vm.swappiness = 10
+
+runcmd:
+  - sysctl --system
