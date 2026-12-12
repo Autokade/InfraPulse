@@ -1,0 +1,31 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+*.tfvars
+!*.tfvars.example
+
+# Secrets and keys
+.env
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# Ansible
+*.retry
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local Jenkins data
+jenkins/jenkins_home/
+
+# Editors / OS
+.vscode/
+.DS_Store
+Thumbs.db
