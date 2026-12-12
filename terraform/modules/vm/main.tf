@@ -8,6 +8,7 @@ resource "azurerm_public_ip" "this" {
 }
 
 resource "azurerm_network_interface" "this" {
+  #checkov:skip=CKV_AZURE_119:Admin SSH only from admin_cidrs; Bastion/VPN are paid (ADR 0003)
   name                = "nic-${var.name}"
   resource_group_name = var.resource_group_name
   location            = var.location
@@ -31,6 +32,9 @@ resource "azurerm_linux_virtual_machine" "this" {
   network_interface_ids = [azurerm_network_interface.this.id]
 
   disable_password_authentication = true
+
+  # Configuration is done over SSH by Ansible; no VM extensions needed
+  allow_extension_operations = false
 
   admin_ssh_key {
     username   = var.admin_username

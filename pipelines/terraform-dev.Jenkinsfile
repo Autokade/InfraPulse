@@ -66,8 +66,8 @@ pipeline {
 
     stage('Security scan') {
       steps {
-        // Soft-fail for now: findings are reported, not enforced (to be triaged)
-        sh 'checkov -d terraform --framework terraform --compact --quiet --soft-fail > checkov.txt; cat checkov.txt'
+        // Hard gate: every finding must be fixed or skipped with a reason (docs/adr/0003)
+        sh 'checkov -d terraform --framework terraform --compact --quiet > checkov.txt || { cat checkov.txt; exit 1; }; cat checkov.txt'
         archiveArtifacts artifacts: 'checkov.txt'
       }
     }
