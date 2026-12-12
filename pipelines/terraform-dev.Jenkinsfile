@@ -58,8 +58,8 @@ pipeline {
     stage('Lint') {
       steps {
         dir('terraform') {
-          // Errors fail the build; warnings are reported (to be triaged)
-          sh 'tflint --recursive --minimum-failure-severity=error'
+          // Hard gate: warnings and errors fail the build
+          sh 'tflint --recursive --minimum-failure-severity=warning'
         }
       }
     }
