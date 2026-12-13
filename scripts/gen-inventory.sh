@@ -21,6 +21,9 @@ fi
 
 # Azure reuses public IPs across rebuilds: forget old keys for the current IPs.
 # ansible.cfg uses accept-new: trust a new host's key, refuse a key that changes later.
+# The folder may not exist yet (e.g. a fresh Jenkins home); SSH requires 700
+mkdir -p "$(dirname "$KNOWN_HOSTS")"
+chmod 700 "$(dirname "$KNOWN_HOSTS")"
 touch "$KNOWN_HOSTS"
 for ip in $(echo "$VMS" | jq -r '.[].public_ip'); do
   ssh-keygen -R "$ip" -f "$KNOWN_HOSTS" >/dev/null 2>&1 || true
