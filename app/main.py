@@ -3,15 +3,19 @@ import os
 import time
 from contextlib import asynccontextmanager
 
+import psycopg
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
-from psycopg_pool import ConnectionPool
+from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel, Field
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 
 # Small pool: the app VM has 1 GB RAM and Postgres allows few connections
-pool = ConnectionPool(DATABASE_URL, min_size=1, max_size=5, open=False)
+# timeout=2: fail fast when the DB is down instead of holding a worker thread for 30 s
+# (chaos experiment 1 showed 30 s waits exhaust the threadpool, ADR 0011)
+pool = ConnectionPool(DATABASE_URL, min_size=1, max_size=5, open=False, timeout=2)
 
 # RED metrics: Rate, Errors (via status label), Duration
 REQUESTS = Counter(
@@ -40,6 +44,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="InfraPulse API", lifespan=lifespan)
 
 
+@app.exception_handler(PoolTimeout)
+@app.exception_handler(psycopg.OperationalError)
+async def database_unavailable(request: Request, exc: Exception):
+    return JSONResponse(status_code=503, content={"detail": "database unavailable"})
+
+
 @app.middleware("http")
 async def record_metrics(request: Request, call_next):
     start = time.perf_counter()
@@ -62,7 +72,7 @@ class ItemIn(BaseModel):
 
 
 @app.get("/healthz")
-def healthz():
+async def healthz():
     """Liveness: the process is up. Never touches the database."""
     return {"status": "ok", "version": os.environ.get("APP_VERSION", "dev")}
 
@@ -98,5 +108,5 @@ def create_item(item: ItemIn):
 
 
 @app.get("/metrics")
-def metrics():
+async def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
