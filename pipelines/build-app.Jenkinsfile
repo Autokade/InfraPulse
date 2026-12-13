@@ -42,7 +42,7 @@ pipeline {
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
             -v infrapulse-trivy-cache:/root/.cache/ \
-            aquasec/trivy:latest image \
+            aquasec/trivy:0.77.0 image \
               --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
               "$IMAGE"
         '''
