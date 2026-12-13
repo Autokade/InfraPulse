@@ -62,3 +62,41 @@ tests:
               summary: "node on infrapulse-dev-app is down"
               description: "Prometheus could not scrape 10.20.1.5:9100 for 2 minutes."
               runbook: docs/runbooks/target-down.md
+
+  - name: "Latency budget: slow FAILED requests don't count (chaos exp. 1)"
+    interval: 1m
+    input_series:
+      # successful requests: all fast (every request lands in the 0.25 s bucket)
+      - series: 'http_request_duration_seconds_bucket{job="api",route="/items",status="200",le="0.25"}'
+        values: '0+60x120'
+      - series: 'http_request_duration_seconds_count{job="api",route="/items",status="200"}'
+        values: '0+60x120'
+      # from minute 60, failing requests that are all slow (none in the 0.25 s bucket)
+      - series: 'http_request_duration_seconds_bucket{job="api",route="/items",status="503",le="0.25"}'
+        values: '0x120'
+      - series: 'http_request_duration_seconds_count{job="api",route="/items",status="503"}'
+        values: '0x60 0+60x60'
+    alert_rule_test:
+      - eval_time: 115m
+        alertname: ApiLatencyBudgetFastBurn
+        exp_alerts: []
+
+  - name: "Latency budget: slow SUCCESSFUL requests do count"
+    interval: 1m
+    input_series:
+      # fast for 60 minutes, then every successful request is slow
+      - series: 'http_request_duration_seconds_bucket{job="api",route="/items",status="200",le="0.25"}'
+        values: '0+60x60 3600x60'
+      - series: 'http_request_duration_seconds_count{job="api",route="/items",status="200"}'
+        values: '0+60x120'
+    alert_rule_test:
+      - eval_time: 115m
+        alertname: ApiLatencyBudgetFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              slo: api-latency
+            exp_annotations:
+              summary: "API is burning its latency budget 14x too fast"
+              description: "At this rate the 30-day latency budget (5% of requests slower than 250 ms) is gone in about 2 days."
+              runbook: docs/runbooks/api-latency.md

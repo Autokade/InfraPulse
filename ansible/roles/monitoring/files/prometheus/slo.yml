@@ -15,15 +15,17 @@ groups:
       - record: slo:api_errors:ratio_rate6h
         expr: sum(rate(http_requests_total{job="api",route!="/metrics",status=~"5.."}[6h])) / sum(rate(http_requests_total{job="api",route!="/metrics"}[6h]))
 
-      # Share of requests SLOWER than 250 ms (the 0.25 histogram bucket counts the fast ones)
+      # Share of SUCCESSFUL requests slower than 250 ms (the 0.25 bucket counts the fast ones).
+      # Failed requests are the availability SLO's job: counting them here too made one
+      # outage page twice (chaos experiment 1, ADR 0011).
       - record: slo:api_slow:ratio_rate5m
-        expr: 1 - sum(rate(http_request_duration_seconds_bucket{job="api",route!="/metrics",le="0.25"}[5m])) / sum(rate(http_request_duration_seconds_count{job="api",route!="/metrics"}[5m]))
+        expr: 1 - sum(rate(http_request_duration_seconds_bucket{job="api",route!="/metrics",status!~"5..",le="0.25"}[5m])) / sum(rate(http_request_duration_seconds_count{job="api",route!="/metrics",status!~"5.."}[5m]))
       - record: slo:api_slow:ratio_rate30m
-        expr: 1 - sum(rate(http_request_duration_seconds_bucket{job="api",route!="/metrics",le="0.25"}[30m])) / sum(rate(http_request_duration_seconds_count{job="api",route!="/metrics"}[30m]))
+        expr: 1 - sum(rate(http_request_duration_seconds_bucket{job="api",route!="/metrics",status!~"5..",le="0.25"}[30m])) / sum(rate(http_request_duration_seconds_count{job="api",route!="/metrics",status!~"5.."}[30m]))
       - record: slo:api_slow:ratio_rate1h
-        expr: 1 - sum(rate(http_request_duration_seconds_bucket{job="api",route!="/metrics",le="0.25"}[1h])) / sum(rate(http_request_duration_seconds_count{job="api",route!="/metrics"}[1h]))
+        expr: 1 - sum(rate(http_request_duration_seconds_bucket{job="api",route!="/metrics",status!~"5..",le="0.25"}[1h])) / sum(rate(http_request_duration_seconds_count{job="api",route!="/metrics",status!~"5.."}[1h]))
       - record: slo:api_slow:ratio_rate6h
-        expr: 1 - sum(rate(http_request_duration_seconds_bucket{job="api",route!="/metrics",le="0.25"}[6h])) / sum(rate(http_request_duration_seconds_count{job="api",route!="/metrics"}[6h]))
+        expr: 1 - sum(rate(http_request_duration_seconds_bucket{job="api",route!="/metrics",status!~"5..",le="0.25"}[6h])) / sum(rate(http_request_duration_seconds_count{job="api",route!="/metrics",status!~"5.."}[6h]))
 
   - name: slo-api-alerts
     rules:

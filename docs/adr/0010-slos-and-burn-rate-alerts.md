@@ -25,3 +25,11 @@ Status: Accepted
   for a demo; production SLOs often add a minimum-traffic condition.
 - The pipeline runs promtool via the host Docker socket; bind-mounting `$WORKSPACE` would point
   at a host path that doesn't exist, so `--volumes-from infrapulse-jenkins` shares Jenkins' volume.
+
+## Addendum: latency SLI counts successful requests only
+
+Chaos experiment 1 (ADR 0011) paged twice for one outage: failed requests (2 s timeouts) were
+also counted as slow. The latency histogram now has a `status` label and the latency SLI
+excludes 5xx (`status!~"5.."`). Unit tests prove slow failed requests don't fire the latency
+alert and slow successful ones do. The rules are backward compatible: without the label,
+`status!~"5.."` matches every series.

@@ -22,7 +22,7 @@ REQUESTS = Counter(
     "http_requests_total", "HTTP requests handled", ["method", "route", "status"]
 )
 LATENCY = Histogram(
-    "http_request_duration_seconds", "HTTP request latency", ["method", "route"]
+    "http_request_duration_seconds", "HTTP request latency", ["method", "route", "status"]
 )
 
 
@@ -63,7 +63,7 @@ async def record_metrics(request: Request, call_next):
         # would create a new time series per URL and blow up Prometheus memory
         route = request.scope.get("route")
         path = route.path if route else "unmatched"
-        LATENCY.labels(request.method, path).observe(time.perf_counter() - start)
+        LATENCY.labels(request.method, path, str(status)).observe(time.perf_counter() - start)
         REQUESTS.labels(request.method, path, str(status)).inc()
 
 
