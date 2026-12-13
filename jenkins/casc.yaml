@@ -64,6 +64,10 @@ security:
 jobs:
   - script: >
       pipelineJob('infrapulse-terraform-dev') {
+        parameters {
+          choiceParam('ACTION', ['plan', 'apply'], 'plan = preview only; apply = plan, wait for approval, then apply')
+          booleanParam('VMS_ENABLED', false, 'true = VMs should exist; false = VMs should be removed (network stays)')
+        }
         description('Terraform for dev: format, validate, tflint, Checkov, plan, approval, apply. Source: pipelines/terraform-dev.Jenkinsfile')
         definition {
           cpsScm {
@@ -103,6 +107,9 @@ jobs:
       }
   - script: >
       pipelineJob('infrapulse-build-app') {
+        parameters {
+          booleanParam('DEPLOY', true, 'After pushing, deploy this image to the dev VMs (untick if the VMs are off)')
+        }
         description('Builds the API image, scans it with Trivy (HIGH/CRITICAL fixable = fail), pushes it to ACR tagged with the git SHA. Source: pipelines/build-app.Jenkinsfile')
         definition {
           cpsScm {
@@ -119,6 +126,9 @@ jobs:
       }
   - script: >
       pipelineJob('infrapulse-deploy-app') {
+        parameters {
+          stringParam('IMAGE_TAG', '', 'Image tag (8-char git SHA) to deploy. Use an older tag to roll back.')
+        }
         description('Deploys an API image (IMAGE_TAG = git SHA) to the dev VMs with Ansible. Run with an older tag to roll back. Source: pipelines/deploy-app.Jenkinsfile')
         definition {
           cpsScm {

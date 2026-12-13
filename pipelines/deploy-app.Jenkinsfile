@@ -3,10 +3,8 @@
 pipeline {
   agent any
 
-  parameters {
-    string(name: 'IMAGE_TAG', defaultValue: '',
-           description: 'Image tag (8-char git SHA) to deploy. Use an older tag to roll back.')
-  }
+  // Parameters are defined in jenkins/casc.yaml (Job DSL), not here: Job DSL rewrites
+  // job config on every Jenkins start and would erase them (ADR 0009)
 
   options {
     disableConcurrentBuilds()     // one deploy at a time

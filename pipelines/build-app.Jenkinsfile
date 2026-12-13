@@ -2,10 +2,8 @@
 pipeline {
   agent any
 
-  parameters {
-    booleanParam(name: 'DEPLOY', defaultValue: true,
-                 description: 'After pushing, deploy this image to the dev VMs (untick if the VMs are off)')
-  }
+  // Parameters are defined in jenkins/casc.yaml (Job DSL), not here: Job DSL rewrites
+  // job config on every Jenkins start and would erase them (ADR 0009)
 
   options {
     disableConcurrentBuilds()

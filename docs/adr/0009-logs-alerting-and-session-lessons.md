@@ -38,3 +38,10 @@ Status: Accepted
   (notice dead VMs).
 - A fixed-time cleanup doesn't know whether someone is working; a keep-alive flag or
   "older than N hours" rule would be better.
+
+## Addendum: parameters too
+
+The same mechanism also erased job **parameters** declared in Jenkinsfiles (jobs showed
+"Build Now" after a restart). All parameters and the cleanup trigger now live in
+`jenkins/casc.yaml`. Rule: anything Job DSL doesn't define is reset on every Jenkins start,
+so job-level settings belong in JCasC, and Jenkinsfiles only declare build behaviour.

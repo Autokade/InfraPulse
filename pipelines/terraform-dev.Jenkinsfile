@@ -4,12 +4,8 @@
 pipeline {
   agent any
 
-  parameters {
-    choice(name: 'ACTION', choices: ['plan', 'apply'],
-           description: 'plan = preview only; apply = plan, wait for approval, then apply')
-    booleanParam(name: 'VMS_ENABLED', defaultValue: false,
-                 description: 'true = VMs should exist; false = VMs should be removed (network stays)')
-  }
+  // Parameters are defined in jenkins/casc.yaml (Job DSL), not here: Job DSL rewrites
+  // job config on every Jenkins start and would erase them (ADR 0009)
 
   options {
     disableConcurrentBuilds()            // never two Terraform runs against the same state
