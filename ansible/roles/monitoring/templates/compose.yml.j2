@@ -69,6 +69,7 @@ services:
       - "--storage.path=/alertmanager"
     volumes:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./discord_webhook_url:/etc/alertmanager/discord_webhook_url:ro
       - alertmanager_data:/alertmanager
     ports:
       - "127.0.0.1:9093:9093" # localhost only: use the SSH tunnel

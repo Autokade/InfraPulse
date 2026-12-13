@@ -13,6 +13,8 @@ inhibit_rules:
     equal: [host]
 
 receivers:
-  # No external channel yet: alerts are visible in the Alertmanager UI.
-  # Next step: a Discord/Telegram/email receiver here.
   - name: "default"
+    discord_configs:
+      # URL is a secret: read from a file (not in this config, not in git)
+      - webhook_url_file: /etc/alertmanager/discord_webhook_url
+        send_resolved: true

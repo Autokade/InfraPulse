@@ -70,7 +70,7 @@ pipeline {
     stage('Base configuration') {
       steps {
         withCredentials([sshUserPrivateKey(credentialsId: 'infrapulse-ssh', keyFileVariable: 'SSH_KEY')]) {
-          sh 'ansible-playbook ansible/playbooks/site.yml -e ansible_ssh_private_key_file="$SSH_KEY" -e grafana_admin_password_file=/run/secrets/grafana_admin_password'
+          sh 'ansible-playbook ansible/playbooks/site.yml -e ansible_ssh_private_key_file="$SSH_KEY" -e grafana_admin_password_file=/run/secrets/grafana_admin_password -e discord_webhook_url_file=/run/secrets/discord_webhook_url'
         }
       }
     }

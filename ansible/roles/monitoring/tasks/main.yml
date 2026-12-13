@@ -77,6 +77,17 @@
     - slo.yml
   notify: Restart prometheus
 
+- name: Discord webhook URL for Alertmanager (secret)
+  become: true
+  ansible.builtin.copy:
+    content: "{{ lookup('file', discord_webhook_url_file) }}"
+    dest: "{{ monitoring_dir }}/discord_webhook_url"
+    owner: "65534"
+    group: root
+    mode: "0400"
+  no_log: true
+  notify: Restart alertmanager
+
 - name: Alertmanager config (validated with amtool)
   ansible.builtin.template:
     src: alertmanager.yml.j2
