@@ -46,6 +46,14 @@ credentials:
               id: "arm-subscription-id"
               description: "Azure subscription ID"
               secret: "${arm_subscription_id}"
+          - basicSSHUserPrivateKey:
+              scope: GLOBAL
+              id: "infrapulse-ssh"
+              description: "SSH key for the dev VMs (Ansible)"
+              username: "azureuser"
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/run/secrets/infrapulse_ssh_key}"
 
 # Job DSL scripts here are written by us and reviewed in git, so skip the
 # script-approval sandbox for them
@@ -98,6 +106,22 @@ jobs:
               }
             }
             scriptPath('pipelines/build-app.Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }
+  - script: >
+      pipelineJob('infrapulse-deploy-app') {
+        description('Deploys an API image (IMAGE_TAG = git SHA) to the dev VMs with Ansible. Run with an older tag to roll back. Source: pipelines/deploy-app.Jenkinsfile')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/Autokade/InfraPulse.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('pipelines/deploy-app.Jenkinsfile')
             lightweight(true)
           }
         }

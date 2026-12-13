@@ -4,7 +4,7 @@ USER root
 
 # Base tools
 RUN apt-get update \
- && apt-get install -y --no-install-recommends curl unzip jq python3 python3-venv ca-certificates \
+ && apt-get install -y --no-install-recommends curl unzip jq python3 python3-venv ca-certificates openssh-client \
  && rm -rf /var/lib/apt/lists/*
 
 # Docker CLI only (no daemon): builds talk to the host's Docker through the mounted socket
@@ -31,6 +31,13 @@ COPY --from=ghcr.io/terraform-linters/tflint:v0.66.0 /usr/local/bin/tflint /usr/
 RUN python3 -m venv /opt/checkov \
  && /opt/checkov/bin/pip install --no-cache-dir checkov \
  && ln -s /opt/checkov/bin/checkov /usr/local/bin/checkov
+
+# Ansible: pinned to the version used locally (set in jenkins/.env)
+ARG ANSIBLE_CORE_VERSION
+RUN test -n "$ANSIBLE_CORE_VERSION" \
+ && python3 -m venv /opt/ansible \
+ && /opt/ansible/bin/pip install --no-cache-dir "ansible-core==${ANSIBLE_CORE_VERSION}" \
+ && for f in /opt/ansible/bin/ansible*; do ln -s "$f" /usr/local/bin/; done
 
 USER jenkins
 

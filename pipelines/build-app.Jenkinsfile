@@ -2,6 +2,11 @@
 pipeline {
   agent any
 
+  parameters {
+    booleanParam(name: 'DEPLOY', defaultValue: true,
+                 description: 'After pushing, deploy this image to the dev VMs (untick if the VMs are off)')
+  }
+
   options {
     disableConcurrentBuilds()
     timestamps()
@@ -58,6 +63,14 @@ pipeline {
           docker push "$IMAGE"
           docker logout "$ACR_LOGIN_SERVER"
         '''
+      }
+    }
+
+    stage('Trigger deploy') {
+      when { expression { params.DEPLOY } }
+      steps {
+        build job: 'infrapulse-deploy-app', wait: false,
+              parameters: [string(name: 'IMAGE_TAG', value: env.IMAGE_TAG)]
       }
     }
   }

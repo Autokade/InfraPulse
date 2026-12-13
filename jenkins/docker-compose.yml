@@ -4,6 +4,7 @@ services:
       context: .
       args:
         TERRAFORM_VERSION: ${TERRAFORM_VERSION}
+        ANSIBLE_CORE_VERSION: ${ANSIBLE_CORE_VERSION}
     image: infrapulse-jenkins:local
     container_name: infrapulse-jenkins
     ports:
@@ -25,6 +26,7 @@ services:
       - arm_tenant_id
       - arm_subscription_id
       - acr_login_server
+      - infrapulse_ssh_key
     mem_limit: 2g
     restart: unless-stopped
 
@@ -44,3 +46,5 @@ secrets:
     file: ${HOME}/.infrapulse/secrets/arm_subscription_id
   acr_login_server:
     file: ${HOME}/.infrapulse/secrets/acr_login_server
+  infrapulse_ssh_key:
+    file: ${HOME}/.ssh/infrapulse_ed25519   # private key, for Ansible (Jenkins credential 'infrapulse-ssh')
