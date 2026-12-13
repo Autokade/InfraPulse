@@ -4,8 +4,8 @@ Infrastructure as code, configuration management and observability on Azure, dri
 Built to run entirely on an **Azure for Students** subscription: no credit card, free-tier VMs,
 short-lived environments.
 
-> **Status:** Phases 1 (Terraform + Jenkins) and 2 (Ansible + app delivery) complete.
-> Phases 3-4 in progress; see [Roadmap](#roadmap).
+> **Status:** Phases 1-3 (Terraform + Jenkins, Ansible + delivery, observability) complete.
+> Phase 4 in progress; see [Roadmap](#roadmap).
 
 ## Architecture
 
@@ -213,7 +213,7 @@ Running cost stays near **$0** ([ADR 0001](docs/adr/0001-region-and-vm-sizing.md
 
 - [x] **Phase 1** - Terraform modules, remote state, Jenkins as code, gated pipeline, nightly cleanup
 - [x] **Phase 2** - Ansible roles, demo API, registry, build-scan-push, managed-identity deploys, rollback by tag
-- [ ] **Phase 3** - Observability: Prometheus, Grafana, Loki, Alertmanager on a 1 GB VM
+- [x] **Phase 3** - Observability: Prometheus, Grafana, Loki + Alloy, Alertmanager with promtool-validated rules
 - [ ] **Phase 4** - SLOs with burn-rate alerts, chaos experiments, runbooks
 
 ## Decision records
@@ -225,3 +225,5 @@ Running cost stays near **$0** ([ADR 0001](docs/adr/0001-region-and-vm-sizing.md
 - [0005 - Container registry](docs/adr/0005-container-registry.md)
 - [0006 - Image build pipeline](docs/adr/0006-image-build-pipeline.md)
 - [0007 - Deploying with a managed identity](docs/adr/0007-deploy-with-managed-identity.md)
+- [0008 - Monitoring memory and VM size](docs/adr/0008-monitoring-memory-and-vm-size.md)
+- [0009 - Logs, alerting, and lessons](docs/adr/0009-logs-alerting-and-session-lessons.md)
