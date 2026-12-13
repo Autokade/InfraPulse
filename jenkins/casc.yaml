@@ -80,6 +80,13 @@ jobs:
       }
   - script: >
       pipelineJob('infrapulse-cleanup-dev') {
+        properties {
+          pipelineTriggers {
+            triggers {
+              cron { spec('TZ=Asia/Kolkata\nH 23 * * *') }
+            }
+          }
+        }
         description('Nightly safety net: destroys dev VMs around 23:00 IST. Auto-applies only plans with no creates/replaces. Source: pipelines/cleanup-dev.Jenkinsfile')
         definition {
           cpsScm {

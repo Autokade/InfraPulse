@@ -4,10 +4,8 @@
 pipeline {
   agent any
 
-  triggers {
-    // Around 23:00 India time every night ('H' spreads the minute)
-    cron('TZ=Asia/Kolkata\nH 23 * * *')
-  }
+  // Schedule (~23:00 IST nightly) is defined in jenkins/casc.yaml, not here:
+  // Job DSL rewrites job config on every Jenkins start and would erase it (ADR 0009)
 
   options {
     disableConcurrentBuilds()
