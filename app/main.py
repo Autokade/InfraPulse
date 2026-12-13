@@ -64,7 +64,7 @@ class ItemIn(BaseModel):
 @app.get("/healthz")
 def healthz():
     """Liveness: the process is up. Never touches the database."""
-    return {"status": "ok"}
+    return {"status": "ok", "version": os.environ.get("APP_VERSION", "dev")}
 
 
 @app.get("/readyz")
