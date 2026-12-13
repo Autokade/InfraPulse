@@ -15,6 +15,11 @@
   roles:
     - monitoring
 
+- name: Ship container logs to Loki
+  hosts: all
+  roles:
+    - alloy
+
 - name: Verify Docker works for the normal user
   hosts: all
   tasks:

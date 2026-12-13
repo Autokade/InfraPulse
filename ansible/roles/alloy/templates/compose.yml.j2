@@ -1,0 +1,26 @@
+# Managed by Ansible (roles/alloy)
+name: alloy
+
+services:
+  alloy:
+    image: {{ alloy_image }}
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345   # Alloy's own debug UI, localhost only
+      - --storage.path=/var/lib/alloy/data          # remembers read positions across restarts
+      - /etc/alloy/config.alloy
+    network_mode: host      # reaches Loki on the monitoring VM's private IP
+    group_add:
+      - "{{ docker_gid }}"  # may use the Docker socket (root-equivalent on this VM; see ADR 0009)
+    environment:
+      GOMEMLIMIT: 130MiB
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - alloy_data:/var/lib/alloy/data
+    mem_limit: 160m
+    memswap_limit: 160m     # no swap: fail fast instead of thrashing
+    restart: unless-stopped
+
+volumes:
+  alloy_data:

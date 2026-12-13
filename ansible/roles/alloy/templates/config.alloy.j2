@@ -1,0 +1,46 @@
+// Managed by Ansible (roles/alloy). Ships every container's logs to Loki.
+
+// 1. Find all containers on this VM
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// 2. Turn Docker metadata into Loki labels
+discovery.relabel "docker_labels" {
+  targets = []
+
+  // container="monitoring-grafana-1" (Docker prefixes names with "/")
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  // service="grafana" (the Compose service name)
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  // project="monitoring" (the Compose project name)
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "project"
+  }
+}
+
+// 3. Read their logs, add the host label
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  labels        = { host = "{{ inventory_hostname }}" }
+  relabel_rules = discovery.relabel.docker_labels.rules
+  forward_to    = [loki.write.default.receiver]
+}
+
+// 4. Push to Loki on the monitoring VM, over the private network
+loki.write "default" {
+  endpoint {
+    url = "http://{{ hostvars[groups['monitoring'][0]].private_ip }}:3100/loki/api/v1/push"
+  }
+}

@@ -46,6 +46,22 @@ services:
       - prometheus
     restart: unless-stopped
 
+  loki:
+    image: {{ loki_image }}
+    command: ["-config.file=/etc/loki/loki.yml"]
+    environment:
+      GOMEMLIMIT: 450MiB
+    volumes:
+      - ./loki.yml:/etc/loki/loki.yml:ro
+      - loki_data:/loki
+    ports:
+      # Private IP only: Alloy on the app VM pushes logs over the VNet
+      - "{{ private_ip }}:3100:3100"
+    mem_limit: 512m
+    memswap_limit: 512m     # no swap: fail fast instead of thrashing
+    restart: unless-stopped
+
 volumes:
   prometheus_data:
   grafana_data:
+  loki_data:

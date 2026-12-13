@@ -27,6 +27,7 @@ services:
       - arm_subscription_id
       - acr_login_server
       - infrapulse_ssh_key
+      - grafana_admin_password
     mem_limit: 2g
     restart: unless-stopped
 
@@ -48,3 +49,5 @@ secrets:
     file: ${HOME}/.infrapulse/secrets/acr_login_server
   infrapulse_ssh_key:
     file: ${HOME}/.ssh/infrapulse_ed25519   # private key, for Ansible (Jenkins credential 'infrapulse-ssh')
+  grafana_admin_password:
+    file: ${HOME}/.infrapulse/secrets/grafana_admin_password

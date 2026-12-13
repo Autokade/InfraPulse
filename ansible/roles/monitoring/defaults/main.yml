@@ -4,3 +4,7 @@ prometheus_image: prom/prometheus:v3.17.0
 grafana_image: grafana/grafana:13.4.0
 prometheus_retention_time: 3d
 prometheus_retention_size: 1GB
+loki_image: grafana/loki:3.7.11
+loki_retention: 72h
+# File on the machine running Ansible (outside the repo); Jenkins overrides the path
+grafana_admin_password_file: "{{ lookup('env', 'HOME') }}/.infrapulse/secrets/grafana_admin_password"

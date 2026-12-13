@@ -1,0 +1,46 @@
+---
+- name: Alloy directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ alloy_dir }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: "0755"
+
+- name: Look up the docker group's ID on this VM
+  ansible.builtin.getent:
+    database: group
+    key: docker
+
+- name: Alloy config
+  ansible.builtin.template:
+    src: config.alloy.j2
+    dest: "{{ alloy_dir }}/config.alloy"
+    mode: "0644"
+  notify: Restart alloy
+
+- name: Alloy compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ alloy_dir }}/compose.yml"
+    mode: "0644"
+  vars:
+    docker_gid: "{{ ansible_facts.getent_group.docker[1] }}"
+
+- name: Start Alloy
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ alloy_dir }}/compose.yml", up, -d, --remove-orphans]
+  register: alloy_up
+  changed_when: alloy_up.stderr is search('Recreated|Created|Started')
+
+- name: Run pending restarts now
+  ansible.builtin.meta: flush_handlers
+
+- name: Alloy is ready
+  ansible.builtin.uri:
+    url: http://127.0.0.1:12345/-/ready
+  register: alloy_ready
+  # Slower on the 1 GB free-tier app VM: allow up to 2 minutes
+  retries: 40
+  delay: 3
+  until: alloy_ready.status == 200

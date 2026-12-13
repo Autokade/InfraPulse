@@ -1,0 +1,4 @@
+---
+- name: Restart alloy
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ alloy_dir }}/compose.yml", restart, alloy]

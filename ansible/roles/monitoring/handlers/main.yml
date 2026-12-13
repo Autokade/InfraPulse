@@ -6,3 +6,7 @@
 - name: Restart grafana
   ansible.builtin.command:
     argv: [docker, compose, -f, "{{ monitoring_dir }}/compose.yml", restart, grafana]
+
+- name: Restart loki
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ monitoring_dir }}/compose.yml", restart, loki]
