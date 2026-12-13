@@ -1,0 +1,18 @@
+# Managed by Ansible (roles/monitoring).
+route:
+  receiver: "default"
+  group_by: [alertname, host]   # one notification per alert type and host
+  group_wait: 30s               # wait briefly so related alerts arrive together
+  group_interval: 5m
+  repeat_interval: 4h           # remind every 4h while still firing
+
+# If a whole host is down, don't also send its warnings: the critical alert says it all
+inhibit_rules:
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: [host]
+
+receivers:
+  # No external channel yet: alerts are visible in the Alertmanager UI.
+  # Next step: a Discord/Telegram/email receiver here.
+  - name: "default"

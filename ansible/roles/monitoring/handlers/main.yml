@@ -10,3 +10,7 @@
 - name: Restart loki
   ansible.builtin.command:
     argv: [docker, compose, -f, "{{ monitoring_dir }}/compose.yml", restart, loki]
+
+- name: Restart alertmanager
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ monitoring_dir }}/compose.yml", restart, alertmanager]

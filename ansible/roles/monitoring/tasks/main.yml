@@ -59,6 +59,29 @@
     mode: "0644"
   notify: Restart loki
 
+- name: Prometheus rules directory
+  ansible.builtin.file:
+    path: "{{ monitoring_dir }}/rules"
+    state: directory
+    mode: "0755"
+
+# promtool validates the rules BEFORE they replace the old file: a typo fails the deploy
+- name: Alert rules (validated with promtool)
+  ansible.builtin.copy:
+    src: prometheus/alerts.yml
+    dest: "{{ monitoring_dir }}/rules/alerts.yml"
+    mode: "0644"
+    validate: docker run --rm --entrypoint promtool -v %s:/tmp/alerts.yml:ro {{ prometheus_image }} check rules /tmp/alerts.yml
+  notify: Restart prometheus
+
+- name: Alertmanager config (validated with amtool)
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: "{{ monitoring_dir }}/alertmanager.yml"
+    mode: "0644"
+    validate: docker run --rm --entrypoint amtool -v %s:/tmp/am.yml:ro {{ alertmanager_image }} check-config /tmp/am.yml
+  notify: Restart alertmanager
+
 - name: Compose file
   ansible.builtin.template:
     src: compose.yml.j2
@@ -106,3 +129,11 @@
            grafana, cli, admin, reset-admin-password, --password-from-stdin]
     stdin: "{{ lookup('file', grafana_admin_password_file) }}"
   no_log: true
+
+- name: Alertmanager is ready
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9093/-/ready
+  register: am_ready
+  retries: 20
+  delay: 3
+  until: am_ready.status == 200

@@ -8,3 +8,4 @@ loki_image: grafana/loki:3.7.11
 loki_retention: 72h
 # File on the machine running Ansible (outside the repo); Jenkins overrides the path
 grafana_admin_password_file: "{{ lookup('env', 'HOME') }}/.infrapulse/secrets/grafana_admin_password"
+alertmanager_image: prom/alertmanager:v0.35.1
