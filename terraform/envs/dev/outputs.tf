@@ -23,3 +23,12 @@ output "vms" {
 output "admin_username" {
   value = "azureuser"
 }
+
+output "app_identity_client_id" {
+  description = "Client ID the app VM uses to request tokens from its managed identity."
+  value       = data.azurerm_user_assigned_identity.app.client_id
+}
+
+output "tenant_id" {
+  value = data.azurerm_client_config.current.tenant_id
+}

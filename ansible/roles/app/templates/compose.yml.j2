@@ -1,0 +1,35 @@
+# Managed by Ansible (roles/app). Manual edits will be overwritten.
+name: infrapulse
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: infrapulse
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: infrapulse
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=20"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U infrapulse -d infrapulse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  api:
+    image: {{ acr_login_server }}/infrapulse-api:{{ app_image_tag }}
+    environment:
+      DATABASE_URL: postgresql://infrapulse:${DB_PASSWORD}@db:5432/infrapulse
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "{{ app_port }}:8000"    # reachable inside the VNet only; the NSG doesn't open it to the internet
+    mem_limit: 192m
+    restart: unless-stopped
+
+volumes:
+  dbdata:

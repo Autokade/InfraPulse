@@ -59,6 +59,14 @@ resource "azurerm_linux_virtual_machine" "this" {
     swap_size_mb = var.swap_size_mb
   }))
 
+  dynamic "identity" {
+    for_each = length(var.identity_ids) > 0 ? [1] : []
+    content {
+      type         = "UserAssigned"
+      identity_ids = var.identity_ids
+    }
+  }
+
   tags = var.tags
 }
 

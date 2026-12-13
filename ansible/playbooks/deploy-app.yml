@@ -1,0 +1,6 @@
+---
+# Usage: ansible-playbook ansible/playbooks/deploy-app.yml -e app_image_tag=<git-sha>
+- name: Deploy the API and its database to the app VM
+  hosts: app
+  roles:
+    - app

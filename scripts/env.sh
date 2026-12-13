@@ -15,3 +15,5 @@ echo "subscription: $ARM_SUBSCRIPTION_ID"
 echo "admin_cidrs:  $TF_VAR_admin_cidrs"
 echo "ansible cfg:  $ANSIBLE_CONFIG"
 export PYTHONWARNINGS="ignore:DSA is deprecated"
+export TF_VAR_jenkins_sp_object_id=$(az ad sp list --display-name sp-infrapulse-jenkins --query "[0].id" -o tsv)
+export ACR_LOGIN_SERVER=$(terraform -chdir="$REPO_ROOT/terraform/bootstrap" output -raw acr_login_server)

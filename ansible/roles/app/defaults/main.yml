@@ -1,0 +1,4 @@
+---
+app_dir: /opt/infrapulse
+app_port: 8000
+# app_image_tag has no default on purpose: every deploy must name an exact image

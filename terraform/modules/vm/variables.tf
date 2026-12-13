@@ -69,3 +69,9 @@ variable "auto_shutdown_enabled" {
   type        = bool
   default     = true
 }
+
+variable "identity_ids" {
+  description = "User-assigned managed identity IDs to attach (empty = none)."
+  type        = list(string)
+  default     = []
+}

@@ -1,0 +1,96 @@
+---
+- name: Require an explicit image tag
+  ansible.builtin.assert:
+    that: app_image_tag is defined and app_image_tag | length > 0
+    fail_msg: "Pass the image to deploy: -e app_image_tag=<git-sha>"
+
+- name: App directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0750"
+
+# Generated ON the VM, once; never leaves it. (The database is as short-lived as
+# the VM; a managed database would be the durable option, see ADR 0007.)
+- name: Generate database password (first deploy only)
+  ansible.builtin.shell: umask 077 && openssl rand -hex 24 > {{ app_dir }}/db_password
+  args:
+    creates: "{{ app_dir }}/db_password"
+
+- name: Read database password
+  ansible.builtin.slurp:
+    src: "{{ app_dir }}/db_password"
+  register: db_password_file
+  no_log: true
+
+- name: Write compose environment file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_dir }}/.env"
+    mode: "0600"
+  vars:
+    db_password: "{{ db_password_file.content | b64decode | trim }}"
+  no_log: true
+
+- name: Write compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ app_dir }}/compose.yml"
+    mode: "0640"
+
+# Registry login with the VM's managed identity: no stored secret anywhere.
+# 1) Ask the VM's local metadata endpoint for an Entra token for the identity
+- name: Get Entra token from the managed identity
+  ansible.builtin.uri:
+    url: "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/&client_id={{ app_identity_client_id }}"
+    headers:
+      Metadata: "true"
+    return_content: true
+  register: imds
+  no_log: true
+
+# 2) Exchange it for a short-lived registry refresh token
+- name: Exchange for a registry token
+  ansible.builtin.uri:
+    url: "https://{{ acr_login_server }}/oauth2/exchange"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      grant_type: access_token
+      service: "{{ acr_login_server }}"
+      tenant: "{{ azure_tenant_id }}"
+      access_token: "{{ imds.json.access_token }}"
+    return_content: true
+  register: acr_token
+  no_log: true
+
+# 3) Docker login with the token (the all-zero username is ACR's convention for token logins)
+- name: Docker login to the registry
+  ansible.builtin.command:
+    argv: [docker, login, "{{ acr_login_server }}", --username, 00000000-0000-0000-0000-000000000000, --password-stdin]
+    stdin: "{{ acr_token.json.refresh_token }}"
+  changed_when: false
+  no_log: true
+
+- name: Start or update the stack (waits until containers are healthy)
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ app_dir }}/compose.yml", up, -d, --wait, --remove-orphans]
+  register: compose_up
+  changed_when: compose_up.stderr is search('Recreated|Created|Started')
+
+- name: Docker logout (token is short-lived anyway)
+  ansible.builtin.command:
+    argv: [docker, logout, "{{ acr_login_server }}"]
+  changed_when: false
+
+- name: Check readiness from inside the VM
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ app_port }}/readyz"
+    status_code: 200
+  register: ready
+  retries: 10
+  delay: 3
+  until: ready.status == 200
