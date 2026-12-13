@@ -2,6 +2,12 @@ jenkins:
   systemMessage: "InfraPulse Jenkins - configured as code (jenkins/casc.yaml)"
   # Builds run on the controller for this local setup (see README trade-offs)
   numExecutors: 2
+  # Non-secret settings available to every build as environment variables
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: ACR_LOGIN_SERVER
+            value: "${acr_login_server}"
   securityRealm:
     local:
       allowsSignup: false
@@ -76,6 +82,22 @@ jobs:
               }
             }
             scriptPath('pipelines/cleanup-dev.Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }
+  - script: >
+      pipelineJob('infrapulse-build-app') {
+        description('Builds the API image, scans it with Trivy (HIGH/CRITICAL fixable = fail), pushes it to ACR tagged with the git SHA. Source: pipelines/build-app.Jenkinsfile')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/Autokade/InfraPulse.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('pipelines/build-app.Jenkinsfile')
             lightweight(true)
           }
         }

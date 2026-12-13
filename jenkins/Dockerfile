@@ -7,17 +7,25 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends curl unzip jq python3 python3-venv ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
+# Docker CLI only (no daemon): builds talk to the host's Docker through the mounted socket
+RUN install -m 0755 -d /etc/apt/keyrings \
+ && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
+ && echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo $VERSION_CODENAME) stable" \
+      > /etc/apt/sources.list.d/docker.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends docker-ce-cli docker-buildx-plugin \
+ && rm -rf /var/lib/apt/lists/*
+
 # Terraform: pinned to the same version you use locally (set in jenkins/.env)
 ARG TERRAFORM_VERSION
 RUN test -n "$TERRAFORM_VERSION" \
- && curl -fsSL -o /tmp/tf.zip "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip" \
+ && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/tf.zip "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip" \
  && unzip /tmp/tf.zip -d /usr/local/bin \
  && rm /tmp/tf.zip
 
-# tflint: Terraform linter
-RUN curl -fsSL -o /tmp/tflint.zip "https://github.com/terraform-linters/tflint/releases/latest/download/tflint_linux_amd64.zip" \
- && unzip /tmp/tflint.zip -d /usr/local/bin \
- && rm /tmp/tflint.zip
+# tflint: copied from the official image (pinned version). Downloading from GitHub
+# release assets is blocked on some networks (ADR 0006).
+COPY --from=ghcr.io/terraform-linters/tflint:v0.66.0 /usr/local/bin/tflint /usr/local/bin/tflint
 
 # Checkov: security/misconfiguration scanner, in its own virtualenv
 RUN python3 -m venv /opt/checkov \
