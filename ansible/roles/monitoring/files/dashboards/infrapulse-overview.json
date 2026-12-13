@@ -353,6 +353,48 @@
         "colorMode": "background",
         "textMode": "value_and_name"
       }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Error budget burn rate (1 = on budget, 14.4 = page)",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "slo:api_errors:ratio_rate1h / 0.01",
+          "legendFormat": "availability 1h"
+        },
+        {
+          "refId": "B",
+          "expr": "slo:api_errors:ratio_rate6h / 0.01",
+          "legendFormat": "availability 6h"
+        },
+        {
+          "refId": "C",
+          "expr": "slo:api_slow:ratio_rate1h / 0.05",
+          "legendFormat": "latency 1h"
+        },
+        {
+          "refId": "D",
+          "expr": "slo:api_slow:ratio_rate6h / 0.05",
+          "legendFormat": "latency 6h"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        }
+      }
     }
   ]
 }

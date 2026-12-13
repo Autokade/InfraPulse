@@ -5,8 +5,8 @@ One page per alert. Each alert's `runbook` annotation points here.
 | Alert | Severity | Runbook |
 |---|---|---|
 | TargetDown | critical | [target-down.md](target-down.md) |
-| ApiHighErrorRatio | critical | [api-errors.md](api-errors.md) |
-| ApiHighLatencyP95 | warning | [api-latency.md](api-latency.md) |
+| ApiErrorBudgetFastBurn / SlowBurn | critical / warning | [api-errors.md](api-errors.md) |
+| ApiLatencyBudgetFastBurn / SlowBurn | critical / warning | [api-latency.md](api-latency.md) |
 | HostLowDiskSpace | warning | [disk-space.md](disk-space.md) |
 | HostLowMemory | warning | [memory.md](memory.md) |
 | HostHighIOWait | warning | [io-wait.md](io-wait.md) |

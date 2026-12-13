@@ -1,8 +1,9 @@
-# ApiHighErrorRatio
+# ApiErrorBudgetFastBurn / ApiErrorBudgetSlowBurn
 
-**Fires when:** more than 5% of API requests return 5xx for 5 minutes, with at least
-0.1 req/s of traffic.
-**Severity:** critical. Users are getting errors.
+**SLO:** 99% of API requests succeed (non-5xx) over 30 days; error budget 1% (ADR 0010).
+**Fast burn (critical):** budget would be gone in ~2 days (14.4x, over 1h and 5m).
+**Slow burn (warning):** budget would be gone in ~5 days (6x, over 6h and 30m).
+Users are getting errors.
 
 ## 1. What is failing?
 

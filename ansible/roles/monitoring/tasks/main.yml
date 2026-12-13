@@ -66,12 +66,15 @@
     mode: "0755"
 
 # promtool validates the rules BEFORE they replace the old file: a typo fails the deploy
-- name: Alert rules (validated with promtool)
+- name: Alert and SLO rules (validated with promtool)
   ansible.builtin.copy:
-    src: prometheus/alerts.yml
-    dest: "{{ monitoring_dir }}/rules/alerts.yml"
+    src: "prometheus/{{ item }}"
+    dest: "{{ monitoring_dir }}/rules/{{ item }}"
     mode: "0644"
-    validate: docker run --rm --entrypoint promtool -v %s:/tmp/alerts.yml:ro {{ prometheus_image }} check rules /tmp/alerts.yml
+    validate: docker run --rm --entrypoint promtool -v %s:/tmp/rules.yml:ro {{ prometheus_image }} check rules /tmp/rules.yml
+  loop:
+    - alerts.yml
+    - slo.yml
   notify: Restart prometheus
 
 - name: Alertmanager config (validated with amtool)

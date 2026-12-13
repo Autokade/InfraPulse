@@ -1,0 +1,64 @@
+# Unit tests for alert rules: `promtool test rules alerts.test.yml`
+# Run locally and in the deploy pipeline before rules reach Prometheus.
+rule_files:
+  - ../alerts.yml
+  - ../slo.yml
+
+evaluation_interval: 30s
+
+tests:
+  - name: "Error budget: healthy for 60 min, then 50% of requests fail"
+    interval: 1m
+    input_series:
+      # 1 successful request per second for 2 hours
+      - series: 'http_requests_total{job="api",route="/items",status="200"}'
+        values: '0+60x120'
+      # no errors for 60 minutes, then 1 failed request per second
+      - series: 'http_requests_total{job="api",route="/items",status="500"}'
+        values: '0x60 0+60x60'
+    alert_rule_test:
+      - eval_time: 55m
+        alertname: ApiErrorBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: ApiErrorBudgetFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              slo: api-availability
+            exp_annotations:
+              summary: "API is burning its error budget 14x too fast"
+              description: "At this rate the 30-day error budget (1% of requests) is gone in about 2 days."
+              runbook: docs/runbooks/api-errors.md
+      - eval_time: 110m
+        alertname: ApiErrorBudgetSlowBurn
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              slo: api-availability
+            exp_annotations:
+              summary: "API is burning its error budget 6x too fast"
+              description: "At this rate the 30-day error budget (1% of requests) is gone in about 5 days."
+              runbook: docs/runbooks/api-errors.md
+
+  - name: "TargetDown: fires only after 2 minutes down"
+    interval: 1m
+    input_series:
+      - series: 'up{job="node",instance="10.20.1.5:9100",host="infrapulse-dev-app"}'
+        values: '1 1 1 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 4m      # down for 1 minute: pending, not firing
+        alertname: TargetDown
+        exp_alerts: []
+      - eval_time: 6m      # down for 3 minutes: firing
+        alertname: TargetDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: node
+              instance: "10.20.1.5:9100"
+              host: infrapulse-dev-app
+            exp_annotations:
+              summary: "node on infrapulse-dev-app is down"
+              description: "Prometheus could not scrape 10.20.1.5:9100 for 2 minutes."
+              runbook: docs/runbooks/target-down.md

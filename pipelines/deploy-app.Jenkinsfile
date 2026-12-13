@@ -38,6 +38,19 @@ pipeline {
       }
     }
 
+    stage('Test alert rules') {
+      steps {
+        // promtool runs in a container on the HOST's Docker; --volumes-from gives it
+        // Jenkins' home volume, so the workspace exists at the same path (ADR 0010)
+        sh '''
+          PROM_IMAGE=$(awk '/^prometheus_image:/{print $2}' ansible/roles/monitoring/defaults/main.yml)
+          docker run --rm --volumes-from infrapulse-jenkins \
+            -w "$WORKSPACE/ansible/roles/monitoring/files/prometheus/tests" \
+            --entrypoint promtool "$PROM_IMAGE" test rules alerts.test.yml
+        '''
+      }
+    }
+
     stage('Inventory from Terraform') {
       steps {
         sh 'terraform -chdir=terraform/envs/dev init -backend-config=backend.hcl'

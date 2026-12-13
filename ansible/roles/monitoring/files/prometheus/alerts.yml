@@ -1,5 +1,6 @@
 # Alert rules, evaluated by Prometheus every 30s and sent to Alertmanager.
-# Checked with `promtool check rules` before every deploy (roles/monitoring).
+# API alerting is SLO-based (slo.yml). Checked with `promtool check rules` and
+# unit-tested with `promtool test rules` (tests/) before every deploy.
 groups:
   - name: availability
     rules:
@@ -12,38 +13,6 @@ groups:
           summary: "{{ $labels.job }} on {{ $labels.host }} is down"
           description: "Prometheus could not scrape {{ $labels.instance }} for 2 minutes."
           runbook: docs/runbooks/target-down.md
-
-  - name: api
-    rules:
-      - alert: ApiHighErrorRatio
-        # Ratio of 5xx responses; only when there is meaningful traffic (>0.1 req/s),
-        # so one failed request at 3 AM doesn't page anyone
-        expr: |
-          (
-            sum(rate(http_requests_total{job="api", status=~"5.."}[5m]))
-            / sum(rate(http_requests_total{job="api"}[5m]))
-          ) > 0.05
-          and sum(rate(http_requests_total{job="api"}[5m])) > 0.1
-        for: 5m
-        labels:
-          severity: critical
-        annotations:
-          summary: "API error ratio above 5%"
-          description: "{{ $value | humanizePercentage }} of API requests returned 5xx over the last 5 minutes."
-          runbook: docs/runbooks/api-errors.md
-
-      - alert: ApiHighLatencyP95
-        expr: |
-          histogram_quantile(0.95,
-            sum by (le) (rate(http_request_duration_seconds_bucket{job="api", route!="/metrics"}[5m]))
-          ) > 0.5
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "API p95 latency above 500 ms"
-          description: "p95 latency is {{ $value | humanizeDuration }}."
-          runbook: docs/runbooks/api-latency.md
 
   - name: hosts
     rules:

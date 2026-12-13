@@ -1,7 +1,8 @@
-# ApiHighLatencyP95
+# ApiLatencyBudgetFastBurn / ApiLatencyBudgetSlowBurn
 
-**Fires when:** p95 latency (excluding `/metrics`) is above 500 ms for 10 minutes.
-**Severity:** warning. Slow, not broken.
+**SLO:** 95% of API requests complete within 250 ms over 30 days; budget 5% (ADR 0010).
+**Fast burn (critical):** budget would be gone in ~2 days. **Slow burn (warning):** ~5 days.
+Slow, not broken.
 
 ## 1. Which routes?
 
