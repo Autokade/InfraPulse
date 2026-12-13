@@ -1,0 +1,51 @@
+# Managed by Ansible (roles/monitoring). Sized for a 1 GB VM.
+name: monitoring
+
+services:
+  prometheus:
+    image: {{ prometheus_image }}
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time={{ prometheus_retention_time }}"
+      - "--storage.tsdb.retention.size={{ prometheus_retention_size }}"
+    environment:
+      GOMEMLIMIT: 450MiB      # tells Go's garbage collector to work harder before hitting the limit
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090" # localhost only: use an SSH tunnel
+    mem_limit: 512m
+    memswap_limit: 512m     # no swap: fail fast instead of thrashing
+    restart: unless-stopped
+
+  grafana:
+    image: {{ grafana_image }}
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # Sized for a 1 GB VM (ADR 0008): skip features we don't use
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"    # don't download ~20 plugins from grafana.com at startup
+      GF_UNIFIED_ALERTING_ENABLED: "false"      # alerting is done by Prometheus + Alertmanager
+      GF_LIVE_MAX_CONNECTIONS: "0"              # no live streaming; dashboards refresh every 30s
+      GOMEMLIMIT: 450MiB
+    volumes:
+      - ./grafana_admin_password:/run/secrets/grafana_admin_password:ro
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000" # localhost only: use an SSH tunnel
+    # Container limits include page cache: Grafana's binary + plugins must stay in RAM (ADR 0008)
+    mem_limit: 512m
+    memswap_limit: 512m     # equal to mem_limit = no swap: fail fast instead of thrashing
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:

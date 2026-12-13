@@ -1,0 +1,10 @@
+# Managed by Ansible. Dashboards are JSON files in git (roles/monitoring/files/dashboards).
+apiVersion: 1
+providers:
+  - name: infrapulse
+    folder: InfraPulse
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

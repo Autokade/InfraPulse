@@ -1,0 +1,16 @@
+# Managed by Ansible (roles/node_exporter)
+name: node-exporter
+
+services:
+  node-exporter:
+    image: {{ node_exporter_image }}
+    command:
+      - "--path.rootfs=/host"
+      # Listen on the private IP only: reachable from the VNet, never on the public IP
+      - "--web.listen-address={{ private_ip }}:9100"
+    network_mode: host      # sees the real network interfaces, not a container's
+    pid: host               # sees the real processes
+    volumes:
+      - /:/host:ro,rslave   # read-only view of the host filesystem
+    mem_limit: 64m
+    restart: unless-stopped

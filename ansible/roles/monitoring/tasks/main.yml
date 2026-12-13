@@ -1,0 +1,87 @@
+---
+- name: Monitoring directories
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: "0755"
+  loop:
+    - "{{ monitoring_dir }}"
+    - "{{ monitoring_dir }}/grafana/provisioning/datasources"
+    - "{{ monitoring_dir }}/grafana/provisioning/dashboards"
+    - "{{ monitoring_dir }}/grafana/dashboards"
+
+# Generated on the VM once; readable only by Grafana's user inside the container (uid 472)
+- name: Generate Grafana admin password (first run only)
+  become: true
+  ansible.builtin.shell: umask 077 && openssl rand -base64 18 | tr -d '\n' > {{ monitoring_dir }}/grafana_admin_password
+  args:
+    creates: "{{ monitoring_dir }}/grafana_admin_password"
+
+- name: Grafana admin password file owned by the Grafana user
+  become: true
+  ansible.builtin.file:
+    path: "{{ monitoring_dir }}/grafana_admin_password"
+    owner: "472"
+    group: root
+    mode: "0400"
+
+- name: Prometheus config
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ monitoring_dir }}/prometheus.yml"
+    mode: "0644"
+  notify: Restart prometheus
+
+- name: Grafana data source
+  ansible.builtin.template:
+    src: datasources.yml.j2
+    dest: "{{ monitoring_dir }}/grafana/provisioning/datasources/datasources.yml"
+    mode: "0644"
+  notify: Restart grafana
+
+- name: Grafana dashboard provider
+  ansible.builtin.template:
+    src: dashboards.yml.j2
+    dest: "{{ monitoring_dir }}/grafana/provisioning/dashboards/dashboards.yml"
+    mode: "0644"
+  notify: Restart grafana
+
+- name: Grafana dashboards (JSON from git)
+  ansible.builtin.copy:
+    src: dashboards/
+    dest: "{{ monitoring_dir }}/grafana/dashboards/"
+    mode: "0644"
+
+- name: Compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ monitoring_dir }}/compose.yml"
+    mode: "0644"
+
+- name: Start or update the monitoring stack
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ monitoring_dir }}/compose.yml", up, -d, --remove-orphans]
+  register: mon_up
+  changed_when: mon_up.stderr is search('Recreated|Created|Started')
+
+- name: Run pending restarts now (before the checks below)
+  ansible.builtin.meta: flush_handlers
+
+- name: Prometheus is ready
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9090/-/ready
+  register: prom_ready
+  retries: 15
+  delay: 3
+  until: prom_ready.status == 200
+
+- name: Grafana is healthy
+  ansible.builtin.uri:
+    url: http://127.0.0.1:3000/api/health
+  register: graf_ready
+  # First start runs database migrations; on a small burstable VM this can take 1-2 minutes
+  retries: 40
+  delay: 3
+  until: graf_ready.status == 200

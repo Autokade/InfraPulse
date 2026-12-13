@@ -1,0 +1,26 @@
+# Managed by Ansible (roles/monitoring). Targets come from the inventory.
+global:
+  scrape_interval: 30s        # 30s instead of the usual 15s: half the samples, half the memory
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: node
+    static_configs:
+{% for host in groups['all'] %}
+      - targets: ["{{ hostvars[host].private_ip }}:9100"]
+        labels:
+          host: "{{ host }}"
+{% endfor %}
+
+  - job_name: api
+    metrics_path: /metrics
+    static_configs:
+{% for host in groups['app'] %}
+      - targets: ["{{ hostvars[host].private_ip }}:8000"]
+        labels:
+          host: "{{ host }}"
+{% endfor %}

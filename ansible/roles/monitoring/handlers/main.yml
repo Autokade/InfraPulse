@@ -1,0 +1,8 @@
+---
+- name: Restart prometheus
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ monitoring_dir }}/compose.yml", restart, prometheus]
+
+- name: Restart grafana
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ monitoring_dir }}/compose.yml", restart, grafana]

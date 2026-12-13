@@ -1,13 +1,22 @@
 ---
 - name: Base configuration for all VMs
   hosts: all
-  become: true          # run tasks with sudo
+  become: true
   roles:
     - docker
 
+- name: Host metrics on all VMs
+  hosts: all
+  roles:
+    - node_exporter
+
+- name: Monitoring stack
+  hosts: monitoring
+  roles:
+    - monitoring
+
 - name: Verify Docker works for the normal user
   hosts: all
-  become: false         # deliberately WITHOUT sudo: proves the docker group membership works
   tasks:
     - name: Run a throwaway container
       ansible.builtin.command: docker run --rm hello-world

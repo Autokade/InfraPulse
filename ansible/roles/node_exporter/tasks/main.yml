@@ -1,0 +1,29 @@
+---
+- name: node_exporter directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ node_exporter_dir }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: "0755"
+
+- name: node_exporter compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ node_exporter_dir }}/compose.yml"
+    mode: "0644"
+
+- name: Start node_exporter
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ node_exporter_dir }}/compose.yml", up, -d, --remove-orphans]
+  register: ne_up
+  changed_when: ne_up.stderr is search('Recreated|Created|Started')
+
+- name: node_exporter answers on the private IP
+  ansible.builtin.uri:
+    url: "http://{{ private_ip }}:9100/metrics"
+    status_code: 200
+  register: ne_check
+  retries: 5
+  delay: 2
+  until: ne_check.status == 200

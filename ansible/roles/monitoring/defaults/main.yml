@@ -1,0 +1,6 @@
+---
+monitoring_dir: /opt/monitoring
+prometheus_image: prom/prometheus:v3.17.0
+grafana_image: grafana/grafana:13.4.0
+prometheus_retention_time: 3d
+prometheus_retention_size: 1GB

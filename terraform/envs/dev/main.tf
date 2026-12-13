@@ -20,8 +20,9 @@ module "network" {
 locals {
   # Both sizes are free tier and share one 750-hour monthly pool (docs/adr/0001)
   vm_definitions = {
-    app        = { size = "Standard_B2ats_v2", identity_ids = [data.azurerm_user_assigned_identity.app.id] }
-    monitoring = { size = "Standard_B2ats_v2", identity_ids = [] }
+    app = { size = "Standard_B2ats_v2", identity_ids = [data.azurerm_user_assigned_identity.app.id] }
+    # 4 GB: Grafana 13 + Prometheus + Loki don't fit in 1 GB (docs/adr/0008)
+    monitoring = { size = "Standard_B2als_v2", identity_ids = [] }
   }
 
   vms = var.vms_enabled ? local.vm_definitions : {}
