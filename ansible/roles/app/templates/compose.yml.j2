@@ -23,6 +23,7 @@ services:
     image: {{ acr_login_server }}/infrapulse-api:{{ app_image_tag }}
     environment:
       DATABASE_URL: postgresql://infrapulse:${DB_PASSWORD}@db:5432/infrapulse
+      APP_VERSION: "{{ app_image_tag }}"   # reported by /healthz
     depends_on:
       db:
         condition: service_healthy
