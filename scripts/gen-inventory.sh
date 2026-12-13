@@ -10,6 +10,9 @@ TF="terraform -chdir=$REPO_ROOT/terraform/envs/dev"
 
 : "${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER must be set}"
 
+# Output folder holds only generated (git-ignored) files, so a fresh clone lacks it
+mkdir -p "$(dirname "$OUT")"
+
 VMS=$($TF output -json vms)
 IDENTITY_CLIENT_ID=$($TF output -raw app_identity_client_id)
 TENANT_ID=$($TF output -raw tenant_id)
